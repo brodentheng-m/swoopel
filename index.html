@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#0b586e" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="description" content="A daily plane-flying game. One new course every day." />
+    <title>Swoopel - Daily Flying Game</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Swoopel — Daily Plane Course" />
+    <meta property="og:description" content="A new hand-built low-poly plane course every day. Six rings, a cliff shortcut, and a fastest time to beat." />
+    <meta property="og:image" content="https://brodentheng-m.github.io/swoopel/og.jpg" />
+    <meta property="og:url" content="https://brodentheng-m.github.io/swoopel/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2310222a'/%3E%3Cpath d='M8 36l48-18-10 22-12-2-8 12-6-10-12-4z' fill='%23ff5a36'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <canvas id="scene" aria-hidden="true"></canvas>
+
+    <!-- Gameplay HUD -->
+    <div id="hud" class="hud hidden">
+      <header class="hud-top">
+        <div class="hud-brand">
+          <strong id="hud-title">SWOOPEL</strong>
+          <span id="hud-place">—</span>
+        </div>
+        <div class="hud-stats">
+          <div class="stat stat-rings"><small>RINGS</small><strong id="hud-rings">0/6</strong></div>
+          <div class="stat"><small>TIME</small><strong id="hud-time">0.0s</strong></div>
+          <div class="stat"><small>SPEED</small><strong id="hud-speed">0 KT</strong></div>
+          <div class="stat"><small>ALT</small><strong id="hud-alt">0 FT</strong></div>
+          <div class="stat"><small>THROTTLE</small><strong id="hud-thr">50%</strong></div>
+        </div>
+        <div class="hud-actions">
+          <button id="hud-mouse" class="pill" type="button" aria-pressed="false" title="Toggle mouse fly mode (M)">MOUSE FLY</button>
+          <button id="hud-menu" class="pill" type="button">MENU</button>
+        </div>
+      </header>
+
+      <div id="stick" class="stick hidden" aria-hidden="true">
+        <span class="stick-ring"></span>
+        <span id="stick-dot" class="stick-dot"></span>
+        <em>MOUSE FLY</em>
+      </div>
+
+      <div id="hud-hint" class="hud-hint">FLY THROUGH THE RINGS</div>
+
+      <!-- Touch controls (shown on touch devices) -->
+      <div id="touch" class="touch hidden" aria-hidden="true">
+        <div class="touch-group">
+          <button data-key="rollLeft" type="button" aria-label="Bank left">◀</button>
+          <button data-key="rollRight" type="button" aria-label="Bank right">▶</button>
+        </div>
+        <div class="touch-group touch-mid">
+          <button data-key="pitchDown" type="button" aria-label="Pitch down">▼</button>
+          <button data-key="pitchUp" type="button" aria-label="Pitch up">▲</button>
+        </div>
+        <div class="touch-group">
+          <button data-key="thrDown" type="button" aria-label="Throttle down">−</button>
+          <button data-key="thrUp" type="button" aria-label="Throttle up">+</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Menu card (editorial cream card pinned left over the 3D diorama) -->
+    <section id="menu" class="menu-panel" aria-labelledby="menu-title">
+      <div class="topbar">
+        <button class="pill pill-icon" data-open="howto" type="button">
+          <svg class="ic" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.8"/><path d="M8.3 7.7a1.9 1.9 0 0 1 3.6.7c0 1.3-1.9 1.7-1.9 3.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="14.2" r="1" fill="currentColor"/></svg>
+          <span>HOW TO PLAY</span>
+        </button>
+        <button id="sound-toggle" class="pill icon-pill" type="button" aria-label="Toggle sound">SOUND ON</button>
+        <button id="graphics-toggle" class="pill icon-pill" type="button" aria-label="Cycle graphics quality">GRAPHICS HIGH</button>
+        <span class="pill pilot-pill">
+          <svg class="ic" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="7" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M4.2 16.4c.8-2.8 3-4.2 5.8-4.2s5 1.4 5.8 4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>PILOT <b id="pilot-id">0000</b></span>
+        </span>
+      </div>
+
+      <div class="card menu-card">
+        <div class="card-header">
+          <h1 id="menu-title" class="display">SWOOPEL</h1>
+          <p class="tagline">Daily archipelago ring course.</p>
+        </div>
+
+        <div class="facts">
+          <div class="fact"><small>DATE</small><strong id="menu-date">—</strong></div>
+          <div class="fact"><small>NEW COURSE IN</small><strong id="menu-countdown">—</strong></div>
+        </div>
+
+        <div class="place-line">
+          <strong id="menu-place">—</strong>
+          <span id="menu-sub">Course #1 · 6 rings · 1900 m</span>
+        </div>
+
+        <button id="fly-btn" class="btn primary big" type="button">FLY NOW</button>
+
+        <div class="row">
+          <button id="past-btn" class="btn ghost" type="button">PAST DAYS</button>
+          <button id="howto-btn" class="btn ghost" type="button">HOW TO PLAY</button>
+        </div>
+
+        <div class="best-line" id="menu-best">No flight logged today yet</div>
+
+        <div class="controls" aria-label="Controls">
+          <span class="ctrl-item"><span class="kpair"><kbd>Q</kbd><kbd>E</kbd></span><em>Throttle</em></span>
+          <span class="ctrl-item"><span class="kpair"><kbd>↑</kbd><kbd>↓</kbd></span><em>Pitch</em></span>
+          <span class="ctrl-item"><span class="kpair"><kbd>A</kbd><kbd>D</kbd></span><em>Bank</em></span>
+          <span class="ctrl-item"><span class="kpair"><kbd>R</kbd></span><em>Restart</em></span>
+          <span class="ctrl-item"><span class="kpair"><kbd>C</kbd></span><em>Camera</em></span>
+          <span class="ctrl-item"><span class="kpair"><kbd>M</kbd></span><em>Mouse fly</em></span>
+        </div>
+
+        <nav class="links" aria-label="About Swoopel">
+          <a href="#" data-open="howto">How to play</a>
+          <a href="#" data-open="about">About</a>
+          <a href="#" data-open="privacy">Privacy</a>
+          <a href="#" data-open="terms">Terms</a>
+        </nav>
+      </div>
+    </section>
+
+    <!-- Result overlay -->
+    <section id="result" class="result hidden" role="dialog" aria-modal="true" aria-labelledby="result-title">
+      <div class="card result-card">
+        <small id="result-kicker" class="kicker">COURSE COMPLETE</small>
+        <h2 id="result-title" class="display">34.2s</h2>
+        <p id="result-blurb" class="tagline">6/6 rings</p>
+        <div class="result-metrics" id="result-metrics"></div>
+        <button id="share-btn" class="btn primary" type="button">SHARE RESULT</button>
+        <div class="row result-actions">
+          <button id="again-btn" class="btn ghost" type="button">TRY AGAIN</button>
+          <button id="result-menu" class="btn dark" type="button">BACK TO MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Generic modal for info pages -->
+    <section id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="card modal-card">
+        <div class="modal-head">
+          <h2 id="modal-title" class="display">HOW TO PLAY</h2>
+          <button id="modal-close" class="pill" type="button">CLOSE</button>
+        </div>
+        <div id="modal-body" class="modal-body"></div>
+      </div>
+    </section>
+
+    <!-- Past days -->
+    <section id="past" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="past-title">
+      <div class="card modal-card">
+        <div class="modal-head">
+          <h2 id="past-title" class="display">PAST DAYS</h2>
+          <button id="past-close" class="pill" type="button">CLOSE</button>
+        </div>
+        <div id="past-list" class="past-list"></div>
+      </div>
+    </section>
+
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>
